@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button.jsx"
 import { Input } from "@/components/ui/input.jsx"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select.jsx"
 import toast from "react-hot-toast"
-import { Calendar, Check, X, BookOpen, CalendarCheck, Clock } from "lucide-react"
+import { Calendar, Check, X, BookOpen, CalendarCheck, Clock, AlertTriangle } from "lucide-react"
 
 const EXAM_TYPES = [
   "JEE Main",
@@ -58,15 +58,52 @@ export default function ExamsAdmin() {
 
   const onDelete = async (id) => {
     if (!id) return
-    if (!confirm('Delete this exam?')) return
-    try {
-      const res = await fetch('/api/exams', { method: 'DELETE', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id }) })
-      const json = await res.json()
-      if (!res.ok || json?.success !== true) throw new Error(json?.message || 'Failed to delete')
-      await loadExams()
-    } catch (e) {
-      toast.error(e?.message || 'Delete failedd')
-    }
+    const confirmed = await new Promise((resolve, reject) => {
+      const tid = toast((t) => (
+        <div className="min-w-[300px] max-w-[360px] rounded-xl border border-red-200 bg-gradient-to-b from-white to-red-50 shadow-xl">
+          <div className="p-4 flex items-start gap-3">
+            <div className="h-9 w-9 rounded-full bg-red-100 flex items-center justify-center flex-shrink-0">
+              <AlertTriangle className="h-5 w-5 text-red-600" />
+            </div>
+            <div className="flex-1">
+              <div className="text-sm font-bold text-gray-900">Delete this exam?</div>
+              <div className="mt-1 text-xs text-gray-600">This action cannot be undone. The exam will be permanently removed.</div>
+              <div className="mt-4 flex items-center justify-end gap-2">
+                <Button
+                  size="sm"
+                  className="h-9 px-4 rounded-md bg-gray-800 text-white hover:bg-gray-900 border border-gray-700"
+                  onClick={() => { toast.dismiss(t.id); reject(new Error('Cancelled')) }}
+                >
+                  Cancel
+                </Button>
+                <Button
+                  size="sm"
+                  className="h-9 px-4 rounded-md bg-red-600 text-white hover:bg-red-700 shadow-sm"
+                  onClick={() => { toast.dismiss(t.id); resolve(true) }}
+                >
+                  Delete
+                </Button>
+              </div>
+            </div>
+          </div>
+        </div>
+      ), { duration: Infinity, position: 'top-center', style: { background: 'transparent', boxShadow: 'none', padding: 0 } })
+    }).catch(() => false)
+    if (!confirmed) return
+    await toast.promise(
+      (async () => {
+        const res = await fetch('/api/exams', { method: 'DELETE', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id }) })
+        const json = await res.json()
+        if (!res.ok || json?.success !== true) throw new Error(json?.message || 'Failed to delete')
+        await loadExams()
+        return json
+      })(),
+      {
+        loading: 'Deleting exam...',
+        success: 'Exam deleted!',
+        error: (e) => e?.message || 'Delete failed',
+      }
+    )
   }
 
   const onPublish = async () => {

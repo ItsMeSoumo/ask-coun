@@ -1,7 +1,7 @@
 "use client";
 import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { signInWithEmailAndPassword } from 'firebase/auth';
+import { signInWithEmailAndPassword, signOut } from 'firebase/auth';
 import { auth } from '../../config/firebaseConfig';
 import { doc, getDoc, setDoc, serverTimestamp } from 'firebase/firestore';
 import { db } from '../../config/firebaseConfig';
@@ -24,6 +24,8 @@ export default function SignInScreen() {
         return 'Too many attempts. Please wait and try again.';
       case 'auth/network-request-failed':
         return 'Network error. Please check your connection and try again.';
+      case 'auth/not-admin':
+        return 'This account is not authorized for admin access.';
       default:
         return undefined;
     }
@@ -44,18 +46,30 @@ export default function SignInScreen() {
           const u = cred.user;
           const userRef = doc(db, 'users', u.uid);
           const snap = await getDoc(userRef);
+          let isAdmin = false;
           if (!snap.exists()) {
             await setDoc(userRef, {
               email: u.email || e,
               username: u.displayName || (e.split('@')[0]),
               createdAt: serverTimestamp(),
               updatedAt: serverTimestamp(),
+              isAdmin: false,
             }, { merge: true });
           } else {
+            const data = snap.data();
+            isAdmin = Boolean(data?.isAdmin);
             await setDoc(userRef, { updatedAt: serverTimestamp() }, { merge: true });
+          }
+
+          if (!isAdmin) {
+            await signOut(auth);
+            const err = new Error('Admin access required');
+            err.code = 'auth/not-admin';
+            throw err;
           }
         } catch (pf) {
           console.warn('[AUTH][signin] ensure profile failed', pf);
+          throw pf;
         }
         router.replace('/');
       })(),
