@@ -7,12 +7,12 @@ import { getAuth, GoogleAuthProvider } from "firebase/auth";
 
 // Your web app's Firebase configuration
 const firebaseConfig = {
-  apiKey: "AIzaSyC8Uz3rayJVU9VLv85NEjVQMkzQ-DdbsAE",
+  apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY,
   authDomain: "collector-a92a1.firebaseapp.com",
   projectId: "collector-a92a1",
   storageBucket: "collector-a92a1.firebasestorage.app",
   messagingSenderId: "374482240997",
-  appId: "1:374482240997:web:dea3e59207d8511790db0c"
+  appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID
 };
 
 // Initialize Firebase
