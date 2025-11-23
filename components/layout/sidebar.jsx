@@ -10,6 +10,7 @@ import {
   FileText,
   Calendar,
   Users,
+  BookOpen,
   LogOut,
   Menu,
   X
@@ -23,7 +24,8 @@ const iconMap = {
   LayoutDashboard,
   FileText,
   Calendar,
-  Users
+  Users,
+  BookOpen
 }
 
 export function Sidebar() {
